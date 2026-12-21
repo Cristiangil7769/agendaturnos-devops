@@ -1,0 +1,106 @@
+name: CI/CD AgendaTurnos
+
+# Disparadores: push y pull_request hacia main, mas ejecucion manual
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (Imagen Docker y Validacion Compose)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis de docker-compose.yml
+        run: docker compose config
+
+      - name: Construir imagen Docker de AgendaTurnos
+        run: docker build --tag agendaturnos-web:${{ github.sha }} --tag agendaturnos-web:ci .
+
+  test:
+    name: Test (Contenido y ruta verificacion.html)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar existencia de archivos minimos del portal
+        run: |
+          test -f src/index.html || (echo "ERROR: Falta src/index.html" && exit 1)
+          test -f src/styles.css || (echo "ERROR: Falta src/styles.css" && exit 1)
+          test -f src/verificacion.html || (echo "ERROR: Falta src/verificacion.html" && exit 1)
+          grep -qi "AgendaTurnos" src/index.html || (echo "ERROR: index.html no contiene AgendaTurnos" && exit 1)
+          echo "Archivos minimos y contenido base verificados correctamente."
+
+      - name: Ejecutar contenedor de prueba y validar HTTP 200
+        run: |
+          docker build -t agendaturnos-web:test .
+          docker run -d --name agendaturnos-test -p 8080:80 agendaturnos-web:test
+          sleep 3
+          curl --fail --silent --show-error http://localhost:8080/ > /dev/null
+          curl --fail --silent --show-error http://localhost:8080/verificacion.html | tee /dev/null
+          echo "Comprobacion HTTP 200 en / y /verificacion.html exitosa."
+
+      - name: Limpiar contenedor de prueba
+        if: always()
+        run: docker rm -f agendaturnos-test || true
+
+  deploy:
+    name: Deploy (Simulado Controlado y Monitoreo)
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Crear carpeta de evidencias
+        run: mkdir -p evidencias
+
+      - name: Levantar servicio con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Verificar disponibilidad operativa (/verificacion.html)
+        run: |
+          for intento in $(seq 1 10); do
+            if curl --fail --silent http://localhost:8080/verificacion.html > evidencias/verificacion-response.txt; then
+              echo "Servicio verificado en el intento $intento."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "ERROR: verificacion.html no respondio correctamente."
+          exit 1
+
+      - name: Capturar estado, logs y metricas
+        if: always()
+        run: |
+          docker compose ps > evidencias/compose-ps.txt
+          docker compose logs --no-color > evidencias/logs.txt 2>&1
+          docker stats --no-stream > evidencias/stats.txt
+
+      - name: Publicar artefacto de evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-agendaturnos-${{ github.run_number }}
+          path: evidencias/
+          retention-days: 14
+
+      - name: Detener y limpiar entorno simulado
+        if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgendaTurnos — Portal de Horas Médicas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>AgendaTurnos</h1>
+    <p>Portal web de información y solicitud de horas médicas</p>
+    <span class="status-badge">Estado del servicio: Operativo</span>
+  </header>
+
+  <main>
+    <section>
+      <h2>Especialidades y Horarios Disponibles (Simulados)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Especialidad</th>
+            <th>Profesional</th>
+            <th>Horario Disponible</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Medicina General</td>
+            <td>Dra. Sofía Morales</td>
+            <td>Lunes a Viernes — 08:30 a 13:00</td>
+          </tr>
+          <tr>
+            <td>Pediatría</td>
+            <td>Dr. Andrés Rojas</td>
+            <td>Lunes, Miércoles y Viernes — 09:00 a 14:00</td>
+          </tr>
+          <tr>
+            <td>Cardiología</td>
+            <td>Dra. Valeria Soto</td>
+            <td>Martes y Jueves — 14:00 a 18:00</td>
+          </tr>
+          <tr>
+            <td>Kinesiología</td>
+            <td>Klgo. Felipe Herrera</td>
+            <td>Lunes a Viernes — 10:00 a 17:00</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Solicitud de Hora Médica (Demostración)</h2>
+      <form onsubmit="return false;">
+        <label for="nombre">Nombre completo:</label>
+        <input type="text" id="nombre" placeholder="Ej. Ana Pérez" disabled>
+
+        <label for="especialidad">Especialidad:</label>
+        <select id="especialidad" disabled>
+          <option>Medicina General</option>
+          <option>Pediatría</option>
+          <option>Cardiología</option>
+          <option>Kinesiología</option>
+        </select>
+
+        <label for="fecha">Fecha preferida:</label>
+        <input type="date" id="fecha" disabled>
+
+        <button type="button" disabled>Solicitar Hora (Solo demostración)</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>AgendaTurnos | Verificación técnica disponible en <a href="verificacion.html">/verificacion.html</a></p>
+  </footer>
+</body>
+</html>
